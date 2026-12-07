@@ -100,6 +100,11 @@ main { padding-block: 18px 60px }
 .who th, .who td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
 .who th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600 }
 .who tr:last-child td { border-bottom: 0 }
+.stays table { min-width: 940px }
+.stays td.n, .stays th.n { white-space: nowrap }
+.stays td.notes { min-width: 240px; max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--muted) }
+.stays td a { color: var(--celadon) }
+.stays td .act { display: flex; flex-direction: column; gap: 4px; align-items: flex-start }
 .calwrap { overflow-x: auto; margin-top: 16px }
 .cal { display: grid; grid-template-columns: repeat(10, minmax(64px, 1fr)); gap: 4px; min-width: 660px }
 .cal .d { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 12px; min-height: 70px }
@@ -319,6 +324,31 @@ textarea { min-height: 64px; resize: vertical }
         showHeart && el("button", { class: "heart", type: "button", "aria-pressed": String(!!mine), title: hearts.length ? "Interested: " + hearts.join(", ") : "I'm interested", onclick: () => toggleHeart(e) }, `♥ ${hearts.length || ""}`.trim()),
         el("button", { class: "btn ghost", type: "button", onclick: () => openForm(e.type, e), text: "Edit" })));
   }
+  function staysTable(items) {
+    const nights = (e) => { const a = parseDay(e.start), b = parseDay(e.end); return a && b && b > a ? Math.round((b - a) / 864e5) : ""; };
+    const head = ["Hotel", "Neighborhood", "Who's staying", "Check-in", "Check-out", "Nights", "Price", "Status", "Notes", ""];
+    const row = (e) => {
+      const S = STATUS[e.status];
+      const hearts = Object.entries(e.interested || {}).filter(([, v]) => v).map(([k]) => k);
+      const mine = state.me && e.interested?.[meKey()];
+      return el("tr", {},
+        el("td", {}, el("strong", { text: e.title || "Untitled" }), safeUrl(e.link) && el("div", {}, el("a", { href: e.link, target: "_blank", rel: "noopener", text: "Open link" }))),
+        el("td", { text: e.area || "" }),
+        el("td", { text: e.person || "" }),
+        el("td", { class: "n", text: fmtDay(e.start) }),
+        el("td", { class: "n", text: fmtDay(e.end) }),
+        el("td", { class: "n", text: String(nights(e)) }),
+        el("td", { text: e.price || "" }),
+        el("td", {}, S && el("span", { class: "pill " + S[1], text: S[0] })),
+        el("td", { class: "notes", text: e.notes || "" }),
+        el("td", {}, el("div", { class: "act" },
+          el("button", { class: "heart", type: "button", "aria-pressed": String(!!mine), title: hearts.length ? "Interested: " + hearts.join(", ") : "I'm interested", onclick: () => toggleHeart(e) }, `♥ ${hearts.length || ""}`.trim()),
+          el("button", { class: "btn ghost", type: "button", onclick: () => openForm(e.type, e), text: "Edit" }))));
+    };
+    return el("div", { class: "who stays" }, el("table", {},
+      el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i >= 3 && i <= 5 ? "n" : null, text: h })))),
+      el("tbody", {}, items.map(row))));
+  }
   function renderList(type) {
     const S = SECTIONS[type];
     let items = of(type);
@@ -331,10 +361,10 @@ textarea { min-height: 64px; resize: vertical }
       if (state.filter !== "all") items = items.filter((e) => e.status === state.filter);
     }
     const hearts = (e) => Object.values(e.interested || {}).filter(Boolean).length;
-    items.sort((a, b) => type === "flight" ? (a.start || "9").localeCompare(b.start || "9") : ["hotel", "food", "activity"].includes(type) ? hearts(b) - hearts(a) : ((a.person || "") + a.title).localeCompare((b.person || "") + b.title));
+    items.sort((a, b) => type === "flight" ? (a.start || "9").localeCompare(b.start || "9") : type === "hotel" ? ((a.status === "booked" ? "0" : "1") + (a.start || "9")).localeCompare((b.status === "booked" ? "0" : "1") + (b.start || "9")) : ["food", "activity"].includes(type) ? hearts(b) - hearts(a) : ((a.person || "") + a.title).localeCompare((b.person || "") + b.title));
     if (!state.loaded) box.append(el("div", { class: "empty" }, el("strong", { text: "Loading" }), "One moment."));
     else if (!items.length) box.append(el("div", { class: "empty" }, el("strong", { text: "Nothing here yet" }), `Be the first to add a ${S.noun}.`));
-    else box.append(el("div", { class: "list" }, items.map(card)));
+    else box.append(type === "hotel" ? staysTable(items) : el("div", { class: "list" }, items.map(card)));
     return box;
   }
   function renderWho() {
