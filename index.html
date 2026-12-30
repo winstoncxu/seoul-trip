@@ -90,7 +90,7 @@ main { padding-block: 18px 60px }
 .pill.had { background: var(--stamp-soft); color: var(--stamp) }
 .foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; border-top: 1px dashed var(--line); padding-top: 8px }
 .foot .by { font-size: 12px; color: var(--muted); margin-right: auto }
-.heart { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 10px; font-size: 13px }
+.heart { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap }
 .heart[aria-pressed="true"] { background: var(--stamp-soft); border-color: var(--stamp); color: var(--stamp) }
 .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); padding: 22px; color: var(--muted) }
 .empty strong { color: var(--ink); display: block; font-family: var(--display); font-size: 18px; margin-bottom: 4px }
@@ -100,11 +100,23 @@ main { padding-block: 18px 60px }
 .who th, .who td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
 .who th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600 }
 .who tr:last-child td { border-bottom: 0 }
-.stays table { min-width: 940px }
-.stays td.n, .stays th.n { white-space: nowrap }
-.stays td.notes { min-width: 240px; max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--muted) }
-.stays td a { color: var(--celadon) }
-.stays td .act { display: flex; flex-direction: column; gap: 4px; align-items: flex-start }
+.tbl table { min-width: 860px }
+.tbl td.n, .tbl th.n { white-space: nowrap }
+.tbl td.notes { min-width: 220px; max-width: 340px; font-size: 13px; color: var(--muted) }
+.tbl td.notes .clip { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.tbl td.notes .clip.open { display: block }
+.tbl td.notes button { border: 0; background: none; padding: 0; color: var(--celadon); font-size: 12px }
+.tbl td a { color: var(--celadon) }
+.tbl td .act { display: flex; flex-direction: column; gap: 4px; align-items: flex-start }
+.tbl td .sub2 { font-size: 12px; color: var(--muted) }
+.tbl tr.past td { color: var(--muted) }
+.tbl td.miss { color: var(--stamp); font-size: 13px }
+.sec { margin: 22px 0 8px; font-family: var(--display); font-size: 18px; display: flex; gap: 8px; align-items: baseline }
+.sec small { font-family: var(--body); font-size: 13px; color: var(--muted); font-weight: 400 }
+details.more summary { cursor: pointer; list-style: none }
+details.more summary::-webkit-details-marker { display: none }
+details.more summary .sec::before { content: "▸ "; color: var(--muted) }
+details.more[open] summary .sec::before { content: "▾ " }
 .calwrap { overflow-x: auto; margin-top: 16px }
 .cal { display: grid; grid-template-columns: repeat(10, minmax(64px, 1fr)); gap: 4px; min-width: 660px }
 .cal .d { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 12px; min-height: 70px }
@@ -234,13 +246,13 @@ textarea { min-height: 64px; resize: vertical }
         ["start", "Check-in", "date"], ["end", "Check-out", "date"],
         ["price", "Price per night", "text", { ph: "$220 / ₩300,000" }],
         ["link", "Link", "url"], ["notes", "Notes", "textarea"]] },
-    procedure: { label: "Treatments", noun: "treatment", blurb: "What you've had, what you want, and where. Anyone with the link can see these, so only add what you're happy to share.",
+    procedure: { label: "Treatments", noun: "treatment", blurb: "Booked appointments first, then what everyone still wants and what they've had before. When you book, edit your treatment and set it to Booked with the date and time. Anyone with the link can see these, so only add what you're happy to share.",
       fields: [
         ["person", "Name", "text", { req: true, ph: "Your name" }],
         ["title", "Treatment", "text", { req: true, ph: "Rejuran, Ulthera, laser toning…" }],
         ["status", "Status", "select", { opts: [["want", "Want to get"], ["booked", "Booked"], ["had", "Had before"]] }],
         ["clinic", "Clinic", "text", { ph: "Clinic name or area" }],
-        ["start", "Date", "date"], ["price", "Price / quote", "text"],
+        ["start", "Appointment date & time", "datetime"], ["price", "Price / quote", "text"],
         ["link", "Link (clinic, UNNI, review)", "url"], ["notes", "Notes & experience", "textarea", { ph: "Downtime, results, would you do it again?" }]] },
     food: { label: "Eat & drink", noun: "place", blurb: "Restaurants, bars and cafés. Heart the ones you're in for.",
       fields: [
@@ -266,7 +278,7 @@ textarea { min-height: 64px; resize: vertical }
 
   // ---------- helpers ----------
   const parseDay = (s) => { if (!s) return null; const [y, m, d] = s.slice(0, 10).split("-").map(Number); return y ? new Date(y, m - 1, d) : null; };
-  const fmtDay = (s) => { const d = parseDay(s); return d ? d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : ""; };
+  const fmtDay = (s) => { const d = parseDay(s); return d ? d.toLocaleDateString(undefined, d.getFullYear() === parseDay(TRIP_START).getFullYear() ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }) : ""; };
   const fmtTime = (s) => { if (!s || s.length < 16 || s.slice(11, 16) === "00:00") return ""; const d = new Date(s); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
   const fmtDT = (s) => [fmtDay(s), fmtTime(s)].filter(Boolean).join(" ");
   const notice = (m) => { $("notice").textContent = m || ""; $("notice").hidden = !m; };
@@ -324,47 +336,120 @@ textarea { min-height: 64px; resize: vertical }
         showHeart && el("button", { class: "heart", type: "button", "aria-pressed": String(!!mine), title: hearts.length ? "Interested: " + hearts.join(", ") : "I'm interested", onclick: () => toggleHeart(e) }, `♥ ${hearts.length || ""}`.trim()),
         el("button", { class: "btn ghost", type: "button", onclick: () => openForm(e.type, e), text: "Edit" })));
   }
+  const heartsOf = (e) => Object.entries(e.interested || {}).filter(([, v]) => v).map(([k]) => k[0].toUpperCase() + k.slice(1));
+  const pill = (e) => { const S = STATUS[e.status]; return S ? el("span", { class: "pill " + S[1], text: S[0] }) : ""; };
+  const linkCell = (e, label) => el("div", {}, el("strong", { text: e.title || "Untitled" }), safeUrl(e.link) && el("div", {}, el("a", { href: e.link, target: "_blank", rel: "noopener", text: label || "Open link" })));
+  const notesCell = (t) => {
+    if (!t) return "";
+    const clip = el("div", { class: "clip", text: t });
+    if (t.length < 110) return clip;
+    const b = el("button", { type: "button", text: "More" });
+    b.addEventListener("click", () => { b.textContent = clip.classList.toggle("open") ? "Less" : "More"; });
+    return el("div", {}, clip, b);
+  };
+  const actions = (e, heart) => el("div", { class: "act" },
+    heart && el("button", { class: "heart", type: "button", "aria-pressed": String(!!(state.me && e.interested?.[meKey()])), title: heartsOf(e).length ? "Interested: " + heartsOf(e).join(", ") : "I'm interested", onclick: () => toggleHeart(e) }, `♥ ${heartsOf(e).length || ""}`.trim()),
+    el("button", { class: "btn ghost", type: "button", onclick: () => openForm(e.type, e), text: "Edit" }));
+  // cols: [header, (e) => node|string, cellClass]
+  function table(cols, items, opts = {}) {
+    return el("div", { class: "who tbl" }, el("table", { style: opts.min ? `min-width:${opts.min}px` : null },
+      el("thead", {}, el("tr", {}, cols.map(([h, , c]) => el("th", { class: c === "n" ? "n" : null, text: h })))),
+      el("tbody", {}, items.map((e) => el("tr", { class: opts.rowClass ? opts.rowClass(e) : null }, cols.map(([, f, c]) => { const v = f(e); return el("td", { class: c || null }, v == null ? "" : v); }))))));
+  }
+  const nights = (e) => { const a = parseDay(e.start), b = parseDay(e.end); return a && b && b > a ? String(Math.round((b - a) / 864e5)) : ""; };
+  const empty = (t, m) => el("div", { class: "empty" }, el("strong", { text: t }), m);
+
   function staysTable(items) {
-    const nights = (e) => { const a = parseDay(e.start), b = parseDay(e.end); return a && b && b > a ? Math.round((b - a) / 864e5) : ""; };
-    const head = ["Hotel", "Neighborhood", "Who's staying", "Check-in", "Check-out", "Nights", "Price", "Status", "Notes", ""];
-    const row = (e) => {
-      const S = STATUS[e.status];
-      const hearts = Object.entries(e.interested || {}).filter(([, v]) => v).map(([k]) => k);
-      const mine = state.me && e.interested?.[meKey()];
-      return el("tr", {},
-        el("td", {}, el("strong", { text: e.title || "Untitled" }), safeUrl(e.link) && el("div", {}, el("a", { href: e.link, target: "_blank", rel: "noopener", text: "Open link" }))),
-        el("td", { text: e.area || "" }),
-        el("td", { text: e.person || "" }),
-        el("td", { class: "n", text: fmtDay(e.start) }),
-        el("td", { class: "n", text: fmtDay(e.end) }),
-        el("td", { class: "n", text: String(nights(e)) }),
-        el("td", { text: e.price || "" }),
-        el("td", {}, S && el("span", { class: "pill " + S[1], text: S[0] })),
-        el("td", { class: "notes", text: e.notes || "" }),
-        el("td", {}, el("div", { class: "act" },
-          el("button", { class: "heart", type: "button", "aria-pressed": String(!!mine), title: hearts.length ? "Interested: " + hearts.join(", ") : "I'm interested", onclick: () => toggleHeart(e) }, `♥ ${hearts.length || ""}`.trim()),
-          el("button", { class: "btn ghost", type: "button", onclick: () => openForm(e.type, e), text: "Edit" }))));
-    };
-    return el("div", { class: "who stays" }, el("table", {},
-      el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i >= 3 && i <= 5 ? "n" : null, text: h })))),
-      el("tbody", {}, items.map(row))));
+    return table([
+      ["Hotel", (e) => linkCell(e)], ["Neighborhood", (e) => e.area], ["Who's staying", (e) => e.person],
+      ["Check-in", (e) => fmtDay(e.start), "n"], ["Check-out", (e) => fmtDay(e.end), "n"], ["Nights", nights, "n"],
+      ["Price", (e) => e.price], ["Status", pill], ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e, true)]], items, { min: 960 });
+  }
+  function flightsTable(items) {
+    const dir = { out: "To Seoul", back: "Home", other: "Other" };
+    return table([
+      ["Traveler(s)", (e) => el("strong", { text: e.person || "" })], ["Flight", (e) => e.title, "n"], ["Direction", (e) => dir[e.dir] || ""],
+      ["Route", (e) => e.from || e.to ? `${(e.from || "?").toUpperCase()} → ${(e.to || "?").toUpperCase()}` : "", "n"],
+      ["Departs", (e) => fmtDT(e.start), "n"], ["Arrives", (e) => fmtDT(e.end), "n"], ["Status", pill],
+      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], items, { min: 940 });
+  }
+  function ideasTable(type, items) {
+    const isFood = type === "food";
+    return table([
+      [isFood ? "Place" : "Activity", (e) => linkCell(e)],
+      [isFood ? "Type" : "Status", (e) => isFood ? e.kind : pill(e)],
+      [isFood ? "Area" : "Where", (e) => e.area], ["Date", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: "Not set" }), "n"],
+      !isFood && ["Cost", (e) => e.price],
+      ["Suggested by", (e) => e.person], ["Interested", (e) => heartsOf(e).join(", ") || el("span", { class: "sub2", text: "No hearts yet" })],
+      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e, true)]].filter(Boolean), items, { min: 960 });
+  }
+  function treatmentsView(all) {
+    const box = el("div");
+    const people = [...new Set(all.flatMap((e) => names(e.person)))].sort((a, b) => a.localeCompare(b));
+    const f = el("div", { class: "filters" });
+    for (const k of ["all", ...people]) f.append(el("button", { class: "fchip", type: "button", "aria-pressed": String(state.filter === k), onclick: () => { state.filter = k; render(); }, text: k === "all" ? "Everyone" : k }));
+    box.append(f);
+    const items = state.filter === "all" ? all : all.filter((e) => names(e.person).some((n) => n.toLowerCase() === state.filter.toLowerCase()));
+    const byDate = (a, b) => (a.start || "9").localeCompare(b.start || "9");
+    const booked = items.filter((e) => e.status === "booked").sort(byDate);
+    const wants = items.filter((e) => e.status === "want" || e.status === "idea").sort((a, b) => ((a.person || "") + a.title).localeCompare((b.person || "") + b.title));
+    const had = items.filter((e) => e.status === "had").sort((a, b) => (a.person || "").localeCompare(b.person || "") || (b.start || "").localeCompare(a.start || "") || (a.clinic || "").localeCompare(b.clinic || ""));
+    const sec = (t, n, sub) => el("h3", { class: "sec" }, t, el("small", { text: `${n}${sub ? " · " + sub : ""}` }));
+
+    // 1. Booked appointments
+    box.append(sec("Booked appointments", booked.length, "in date order"));
+    box.append(booked.length ? table([
+      ["Date", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: "Date not set" }), "n"], ["Time", (e) => fmtTime(e.start), "n"],
+      ["Who", (e) => el("strong", { text: e.person || "" })], ["Treatment", (e) => linkCell(e, "Clinic link")],
+      ["Clinic", (e) => e.clinic || el("span", { class: "sub2", text: "Not stated yet" })], ["Price", (e) => e.price],
+      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], booked) : empty("Nothing booked yet", "When you book, edit your treatment and set Status to Booked with the date and time."));
+
+    // 2. Per-person tracker
+    const tracker = people.filter((p) => state.filter === "all" || p.toLowerCase() === state.filter.toLowerCase()).map((p) => {
+      const mine = all.filter((e) => names(e.person).some((n) => n === p));
+      const b = mine.filter((e) => e.status === "booked").sort(byDate), w = mine.filter((e) => e.status === "want" || e.status === "idea");
+      const clinics = [...new Set(mine.filter((e) => e.status !== "had").map((e) => e.clinic).filter(Boolean))];
+      return { p, b, w, clinics, had: mine.filter((e) => e.status === "had").length };
+    });
+    box.append(sec("Who's getting what", tracker.length, "one row per person"));
+    box.append(table([
+      ["Person", (r) => el("strong", { text: r.p })],
+      ["Booked", (r) => r.b.length ? r.b.map((e) => el("div", { text: `${[fmtDay(e.start), fmtTime(e.start)].filter(Boolean).join(" ") || "Date TBD"}: ${e.title}` })) : el("span", { class: "sub2", style: "color:var(--stamp)", text: "Not booked yet" })],
+      ["Still wants", (r) => r.w.length ? r.w.map((e) => el("div", { text: e.title })) : el("span", { class: "sub2", text: "Nothing listed" })],
+      ["Clinic", (r) => r.clinics.join(", ") || el("span", { class: "sub2", text: "Not chosen" })],
+      ["Had before", (r) => r.had ? `${r.had} treatment${r.had > 1 ? "s" : ""}` : "", "n"]], tracker, { min: 760 }));
+
+    // 3. Wish list
+    box.append(sec("Wish list", wants.length, "not booked yet"));
+    box.append(wants.length ? table([
+      ["Who", (e) => el("strong", { text: e.person || "" })], ["Treatment", (e) => linkCell(e, "Clinic link")], ["Status", pill],
+      ["Clinic", (e) => e.clinic || el("span", { class: "sub2", text: "Not chosen" })], ["Price / quote", (e) => e.price],
+      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], wants) : empty("No wishes listed", "Add what you're hoping to get."));
+
+    // 4. Had before (collapsed)
+    if (had.length) {
+      const d = el("details", { class: "more" }, el("summary", {}, sec("Had before", had.length, "past visits and prices, for reference")));
+      d.append(table([
+        ["Who", (e) => el("strong", { text: e.person || "" })], ["When", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: "Earlier visit" }), "n"],
+        ["Clinic", (e) => e.clinic], ["Treatment", (e) => e.title], ["Price", (e) => e.price, "n"],
+        ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], had));
+      box.append(d);
+    }
+    return box;
   }
   function renderList(type) {
     const S = SECTIONS[type];
     let items = of(type);
     const box = el("section");
     box.append(el("div", { class: "bar" }, el("h2", { text: S.label }), el("button", { class: "btn primary", type: "button", onclick: () => openForm(type), text: "Add " + S.noun }), el("p", { text: S.blurb })));
-    if (type === "procedure") {
-      const f = el("div", { class: "filters" });
-      for (const [k, l] of [["all", "All"], ["want", "Want"], ["booked", "Booked"], ["had", "Had before"]]) f.append(el("button", { class: "fchip", type: "button", "aria-pressed": String(state.filter === k), onclick: () => { state.filter = k; render(); }, text: l }));
-      box.append(f);
-      if (state.filter !== "all") items = items.filter((e) => e.status === state.filter);
-    }
     const hearts = (e) => Object.values(e.interested || {}).filter(Boolean).length;
-    items.sort((a, b) => type === "flight" ? (a.start || "9").localeCompare(b.start || "9") : type === "hotel" ? ((a.status === "booked" ? "0" : "1") + (a.start || "9")).localeCompare((b.status === "booked" ? "0" : "1") + (b.start || "9")) : ["food", "activity"].includes(type) ? hearts(b) - hearts(a) : ((a.person || "") + a.title).localeCompare((b.person || "") + b.title));
-    if (!state.loaded) box.append(el("div", { class: "empty" }, el("strong", { text: "Loading" }), "One moment."));
-    else if (!items.length) box.append(el("div", { class: "empty" }, el("strong", { text: "Nothing here yet" }), `Be the first to add a ${S.noun}.`));
-    else box.append(type === "hotel" ? staysTable(items) : el("div", { class: "list" }, items.map(card)));
+    if (!state.loaded) { box.append(empty("Loading", "One moment.")); return box; }
+    if (!items.length) { box.append(empty("Nothing here yet", `Be the first to add a ${S.noun}.`)); return box; }
+    if (type === "procedure") { box.append(treatmentsView(items)); return box; }
+    if (type === "flight") items.sort((a, b) => (a.dir === "back") - (b.dir === "back") || (a.start || "9").localeCompare(b.start || "9"));
+    else if (type === "hotel") items.sort((a, b) => ((a.status === "booked" ? "0" : "1") + (a.start || "9")).localeCompare((b.status === "booked" ? "0" : "1") + (b.start || "9")));
+    else items.sort((a, b) => hearts(b) - hearts(a) || (a.start || "9").localeCompare(b.start || "9") || (a.title || "").localeCompare(b.title || ""));
+    box.append(type === "hotel" ? staysTable(items) : type === "flight" ? flightsTable(items) : ideasTable(type, items));
     return box;
   }
   function renderWho() {
@@ -430,7 +515,7 @@ textarea { min-height: 64px; resize: vertical }
       let input;
       if (kind === "select") { input = el("select", { id }, o.opts.map(([v, l]) => el("option", { value: v, text: l }))); input.value = entry?.[key] || preset[key] || o.opts[0][0]; }
       else if (kind === "textarea") { input = el("textarea", { id, placeholder: o.ph || "" }); input.value = entry?.[key] || ""; }
-      else { input = el("input", { id, type: kind === "datetime" ? "datetime-local" : kind, placeholder: o.ph || "", required: o.req }); input.value = entry?.[key] || preset[key] || (key === "person" && !entry && ["procedure", "food", "activity"].includes(type) ? state.me : ""); }
+      else { input = el("input", { id, type: kind === "datetime" ? "datetime-local" : kind, placeholder: o.ph || "", required: o.req }); let v = entry?.[key] || preset[key] || (key === "person" && !entry && ["procedure", "food", "activity"].includes(type) ? state.me : ""); if (v && kind === "date") v = v.slice(0, 10); if (v && kind === "datetime" && v.length === 10) v += "T00:00"; if (v && kind === "datetime") v = v.slice(0, 16); input.value = v; }
       const lab = el("label", {}, label, input);
       if (kind === "textarea" || key === "title" || (key === "person" && type !== "food" && type !== "activity")) { flush(); f.append(lab); }
       else { grid.push(lab); if (grid.length === 2) flush(); }
