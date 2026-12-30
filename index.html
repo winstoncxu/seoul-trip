@@ -110,13 +110,9 @@ main { padding-block: 18px 60px }
 .tbl td .act { display: flex; flex-direction: column; gap: 4px; align-items: flex-start }
 .tbl td .sub2 { font-size: 12px; color: var(--muted) }
 .tbl tr.past td { color: var(--muted) }
+.tbl tr.dayrow td { border-top: 2px solid var(--line) }
+.tbl td[rowspan] { background: var(--sunk); font-weight: 500 }
 .tbl td.miss { color: var(--stamp); font-size: 13px }
-.sec { margin: 22px 0 8px; font-family: var(--display); font-size: 18px; display: flex; gap: 8px; align-items: baseline }
-.sec small { font-family: var(--body); font-size: 13px; color: var(--muted); font-weight: 400 }
-details.more summary { cursor: pointer; list-style: none }
-details.more summary::-webkit-details-marker { display: none }
-details.more summary .sec::before { content: "▸ "; color: var(--muted) }
-details.more[open] summary .sec::before { content: "▾ " }
 .calwrap { overflow-x: auto; margin-top: 16px }
 .cal { display: grid; grid-template-columns: repeat(10, minmax(64px, 1fr)); gap: 4px; min-width: 660px }
 .cal .d { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 12px; min-height: 70px }
@@ -246,7 +242,7 @@ textarea { min-height: 64px; resize: vertical }
         ["start", "Check-in", "date"], ["end", "Check-out", "date"],
         ["price", "Price per night", "text", { ph: "$220 / ₩300,000" }],
         ["link", "Link", "url"], ["notes", "Notes", "textarea"]] },
-    procedure: { label: "Treatments", noun: "treatment", blurb: "Booked appointments first, then what everyone still wants and what they've had before. When you book, edit your treatment and set it to Booked with the date and time. Anyone with the link can see these, so only add what you're happy to share.",
+    procedure: { label: "Treatments", noun: "treatment", blurb: "Confirmed bookings first, then what people want, then past treatments. When you book, tap Edit, set Status to Booked and add the clinic, date and time. Anyone with the link can see these, so only add what you're happy to share.",
       fields: [
         ["person", "Name", "text", { req: true, ph: "Your name" }],
         ["title", "Treatment", "text", { req: true, ph: "Rejuran, Ulthera, laser toning…" }],
@@ -383,59 +379,13 @@ textarea { min-height: 64px; resize: vertical }
       ["Suggested by", (e) => e.person], ["Interested", (e) => heartsOf(e).join(", ") || el("span", { class: "sub2", text: "No hearts yet" })],
       ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e, true)]].filter(Boolean), items, { min: 960 });
   }
-  function treatmentsView(all) {
-    const box = el("div");
-    const people = [...new Set(all.flatMap((e) => names(e.person)))].sort((a, b) => a.localeCompare(b));
-    const f = el("div", { class: "filters" });
-    for (const k of ["all", ...people]) f.append(el("button", { class: "fchip", type: "button", "aria-pressed": String(state.filter === k), onclick: () => { state.filter = k; render(); }, text: k === "all" ? "Everyone" : k }));
-    box.append(f);
-    const items = state.filter === "all" ? all : all.filter((e) => names(e.person).some((n) => n.toLowerCase() === state.filter.toLowerCase()));
-    const byDate = (a, b) => (a.start || "9").localeCompare(b.start || "9");
-    const booked = items.filter((e) => e.status === "booked").sort(byDate);
-    const wants = items.filter((e) => e.status === "want" || e.status === "idea").sort((a, b) => ((a.person || "") + a.title).localeCompare((b.person || "") + b.title));
-    const had = items.filter((e) => e.status === "had").sort((a, b) => (a.person || "").localeCompare(b.person || "") || (b.start || "").localeCompare(a.start || "") || (a.clinic || "").localeCompare(b.clinic || ""));
-    const sec = (t, n, sub) => el("h3", { class: "sec" }, t, el("small", { text: `${n}${sub ? " · " + sub : ""}` }));
-
-    // 1. Booked appointments
-    box.append(sec("Booked appointments", booked.length, "in date order"));
-    box.append(booked.length ? table([
-      ["Date", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: "Date not set" }), "n"], ["Time", (e) => fmtTime(e.start), "n"],
-      ["Who", (e) => el("strong", { text: e.person || "" })], ["Treatment", (e) => linkCell(e, "Clinic link")],
-      ["Clinic", (e) => e.clinic || el("span", { class: "sub2", text: "Not stated yet" })], ["Price", (e) => e.price],
-      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], booked) : empty("Nothing booked yet", "When you book, edit your treatment and set Status to Booked with the date and time."));
-
-    // 2. Per-person tracker
-    const tracker = people.filter((p) => state.filter === "all" || p.toLowerCase() === state.filter.toLowerCase()).map((p) => {
-      const mine = all.filter((e) => names(e.person).some((n) => n === p));
-      const b = mine.filter((e) => e.status === "booked").sort(byDate), w = mine.filter((e) => e.status === "want" || e.status === "idea");
-      const clinics = [...new Set(mine.filter((e) => e.status !== "had").map((e) => e.clinic).filter(Boolean))];
-      return { p, b, w, clinics, had: mine.filter((e) => e.status === "had").length };
-    });
-    box.append(sec("Who's getting what", tracker.length, "one row per person"));
-    box.append(table([
-      ["Person", (r) => el("strong", { text: r.p })],
-      ["Booked", (r) => r.b.length ? r.b.map((e) => el("div", { text: `${[fmtDay(e.start), fmtTime(e.start)].filter(Boolean).join(" ") || "Date TBD"}: ${e.title}` })) : el("span", { class: "sub2", style: "color:var(--stamp)", text: "Not booked yet" })],
-      ["Still wants", (r) => r.w.length ? r.w.map((e) => el("div", { text: e.title })) : el("span", { class: "sub2", text: "Nothing listed" })],
-      ["Clinic", (r) => r.clinics.join(", ") || el("span", { class: "sub2", text: "Not chosen" })],
-      ["Had before", (r) => r.had ? `${r.had} treatment${r.had > 1 ? "s" : ""}` : "", "n"]], tracker, { min: 760 }));
-
-    // 3. Wish list
-    box.append(sec("Wish list", wants.length, "not booked yet"));
-    box.append(wants.length ? table([
-      ["Who", (e) => el("strong", { text: e.person || "" })], ["Treatment", (e) => linkCell(e, "Clinic link")], ["Status", pill],
-      ["Clinic", (e) => e.clinic || el("span", { class: "sub2", text: "Not chosen" })], ["Price / quote", (e) => e.price],
-      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], wants) : empty("No wishes listed", "Add what you're hoping to get."));
-
-    // 4. Had before (collapsed)
-    if (had.length) {
-      const d = el("details", { class: "more" }, el("summary", {}, sec("Had before", had.length, "past visits and prices, for reference")));
-      d.append(table([
-        ["Who", (e) => el("strong", { text: e.person || "" })], ["When", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: "Earlier visit" }), "n"],
-        ["Clinic", (e) => e.clinic], ["Treatment", (e) => e.title], ["Price", (e) => e.price, "n"],
-        ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], had));
-      box.append(d);
-    }
-    return box;
+  function treatmentsTable(items) {
+    return table([
+      ["Treatment", (e) => linkCell(e, "Clinic link")], ["Who", (e) => el("strong", { text: e.person || "" })],
+      ["Clinic", (e) => e.clinic || el("span", { class: "sub2", text: e.status === "booked" ? "Not stated yet" : "Not chosen" })],
+      ["Date", (e) => fmtDay(e.start) || el("span", { class: "sub2", text: e.status === "had" ? "Earlier visit" : "Not set" }), "n"],
+      ["Time", (e) => fmtTime(e.start), "n"], ["Price", (e) => e.price], ["Status", pill],
+      ["Notes", (e) => notesCell(e.notes), "notes"], ["", (e) => actions(e)]], items, { min: 960, rowClass: (e) => e.status === "had" ? "past" : null });
   }
   function renderList(type) {
     const S = SECTIONS[type];
@@ -445,10 +395,19 @@ textarea { min-height: 64px; resize: vertical }
     const hearts = (e) => Object.values(e.interested || {}).filter(Boolean).length;
     if (!state.loaded) { box.append(empty("Loading", "One moment.")); return box; }
     if (!items.length) { box.append(empty("Nothing here yet", `Be the first to add a ${S.noun}.`)); return box; }
-    if (type === "procedure") { box.append(treatmentsView(items)); return box; }
-    if (type === "flight") items.sort((a, b) => (a.dir === "back") - (b.dir === "back") || (a.start || "9").localeCompare(b.start || "9"));
+    if (type === "procedure") {
+      const f = el("div", { class: "filters" });
+      for (const [k, l] of [["all", "All"], ["booked", "Booked"], ["want", "Want"], ["had", "Had before"]]) f.append(el("button", { class: "fchip", type: "button", "aria-pressed": String(state.filter === k), onclick: () => { state.filter = k; render(); }, text: `${l} (${k === "all" ? items.length : items.filter((e) => k === "want" ? e.status === "want" || e.status === "idea" : e.status === k).length})` }));
+      box.append(f);
+      if (state.filter !== "all") items = items.filter((e) => state.filter === "want" ? e.status === "want" || e.status === "idea" : e.status === state.filter);
+      const rank = { booked: 0, want: 1, idea: 1, had: 2 };
+      items.sort((a, b) => (rank[a.status] ?? 1) - (rank[b.status] ?? 1) || (a.status === "had" ? (b.start || "").localeCompare(a.start || "") : (a.start || "9").localeCompare(b.start || "9")) || (a.person || "").localeCompare(b.person || ""));
+      box.append(items.length ? treatmentsTable(items) : empty("Nothing here", "No treatments with this status yet."));
+      return box;
+    }
+    if (type === "flight") items.sort((a, b) => (a.status !== "booked") - (b.status !== "booked") || (a.dir === "back") - (b.dir === "back") || (a.start || "9").localeCompare(b.start || "9"));
     else if (type === "hotel") items.sort((a, b) => ((a.status === "booked" ? "0" : "1") + (a.start || "9")).localeCompare((b.status === "booked" ? "0" : "1") + (b.start || "9")));
-    else items.sort((a, b) => hearts(b) - hearts(a) || (a.start || "9").localeCompare(b.start || "9") || (a.title || "").localeCompare(b.title || ""));
+    else items.sort((a, b) => (a.status !== "booked") - (b.status !== "booked") || hearts(b) - hearts(a) || (a.start || "9").localeCompare(b.start || "9") || (a.title || "").localeCompare(b.title || ""));
     box.append(type === "hotel" ? staysTable(items) : type === "flight" ? flightsTable(items) : ideasTable(type, items));
     return box;
   }
@@ -488,8 +447,15 @@ textarea { min-height: 64px; resize: vertical }
     if (!p) { box.append(el("div", { class: "empty" }, el("strong", { text: "No plan yet" }), "The first draft appears here after the next hourly update.")); return box; }
     box.append(el("p", { class: "planmeta", text: "Last updated " + new Date(p.generatedAt || p.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) }));
     if (p.summary) box.append(el("p", { text: p.summary }));
-    box.append(el("div", { class: "plan" }, (p.days || []).map((d) => el("div", { class: "day" }, el("h3", { text: [fmtDay(d.date), d.title].filter(Boolean).join(" · ") }),
-      el("ul", {}, (d.items || []).map((it) => el("li", {}, el("span", { class: "t", text: it.time || "" }), el("span", {}, String(it.title || ""), it.who && el("div", { class: "w", text: it.who })))))))));
+    const rows = (p.days || []).flatMap((d) => (d.items || []).map((it, i) => ({ d, it, first: i === 0, n: (d.items || []).length })));
+    box.append(el("div", { class: "who tbl" }, el("table", { style: "min-width:720px" },
+      el("thead", {}, el("tr", {}, ["Date", "Day", "Time", "Plan", "Who"].map((h) => el("th", { text: h })))),
+      el("tbody", {}, rows.map((r) => el("tr", { class: r.first ? "dayrow" : null },
+        r.first && el("td", { class: "n", rowspan: r.n }, el("strong", { text: fmtDay(r.d.date) })),
+        r.first && el("td", { rowspan: r.n, text: r.d.title || "" }),
+        el("td", { class: "n", text: r.it.time || "" }),
+        el("td", { text: String(r.it.title || "") }),
+        el("td", { class: "sub2", text: r.it.who || "" })))))));
     if (p.gaps?.length) box.append(el("div", { class: "gaps" }, el("strong", { text: "Still to sort out" }), el("ul", {}, p.gaps.map((g) => el("li", { text: g })))));
     return box;
   }
